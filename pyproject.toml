@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thrumscope"
+version = "0.1.0"
+description = "Vibration to insight from one cheap piezo or accelerometer: imbalance, misalignment, looseness, bearing wear and pipe flow."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.21"]
+
+[project.optional-dependencies]
+record = ["pyserial>=3.5"]
+test = ["pytest>=7"]
+
+[project.scripts]
+thrumscope = "thrumscope.cli:main"
+
+[tool.setuptools]
+packages = ["thrumscope"]
+
+[tool.setuptools.package-data]
+thrumscope = ["model.json"]

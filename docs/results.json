@@ -1,0 +1,119 @@
+{
+ "rotating": {
+  "train_clips": 420,
+  "test_clips": 180,
+  "train_accuracy": 0.7595238095238095,
+  "test_accuracy_rpm_given": 0.7833333333333333,
+  "test_accuracy_rpm_auto": 0.7166666666666667,
+  "speed_within_2pct": 0.8466666666666667,
+  "test_accuracy_by_sensor": {
+   "adxl345": 0.7222222222222222,
+   "lis3dh": 0.7916666666666666,
+   "mpu6050": 0.5714285714285714,
+   "piezo_adc": 0.8717948717948718,
+   "piezo_soundcard": 0.9310344827586207
+  },
+  "confusion": [
+   [
+    24,
+    2,
+    3,
+    0,
+    1
+   ],
+   [
+    3,
+    26,
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    30,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    29,
+    0
+   ],
+   [
+    24,
+    1,
+    2,
+    1,
+    32
+   ]
+  ],
+  "classes": [
+   "healthy",
+   "imbalance",
+   "misalignment",
+   "looseness",
+   "bearing"
+  ],
+  "bearing_detect_fast_sensors": 0.7567567567567568,
+  "bearing_false_alarm_fast_sensors": 0.0,
+  "bearing_part_named_with_geometry": 0.7297297297297297
+ },
+ "pipe": {
+  "installations": 16,
+  "flow_detect_accuracy": 0.9765625,
+  "mae_pct_fullscale_1pt": 4.280735996203516,
+  "mae_pct_fullscale_3pt": 3.0446422047224604
+ },
+ "cwru": {
+  "segments": 197,
+  "healthy_correct": 0.9411764705882353,
+  "race_fault_detected": 0.9666666666666667,
+  "ball_fault_detected": 0.9,
+  "part_named_correctly_when_flagged": 0.6,
+  "per_file": {
+   "1730_B_14_DE12": "100% flagged, part=None",
+   "1730_B_21_DE12": "100% flagged, part=None",
+   "1730_B_7_DE12": "60% flagged, part=None",
+   "1730_IR_14_DE12": "100% flagged, part=inner",
+   "1730_IR_21_DE12": "100% flagged, part=inner",
+   "1730_IR_7_DE12": "100% flagged, part=inner",
+   "1730_Normal": "0% flagged, part=None",
+   "1730_OR@6_14_DE12": "100% flagged, part=None",
+   "1730_OR@6_21_DE12": "100% flagged, part=outer",
+   "1730_OR@6_7_DE12": "100% flagged, part=outer",
+   "1750_B_14_DE12": "100% flagged, part=None",
+   "1750_B_21_DE12": "100% flagged, part=None",
+   "1750_B_7_DE12": "60% flagged, part=None",
+   "1750_IR_14_DE12": "100% flagged, part=inner",
+   "1750_IR_21_DE12": "100% flagged, part=inner",
+   "1750_IR_7_DE12": "100% flagged, part=inner",
+   "1750_Normal": "0% flagged, part=None",
+   "1750_OR@6_14_DE12": "60% flagged, part=None",
+   "1750_OR@6_21_DE12": "100% flagged, part=outer",
+   "1750_OR@6_7_DE12": "100% flagged, part=outer",
+   "1772_B_14_DE12": "100% flagged, part=None",
+   "1772_B_21_DE12": "100% flagged, part=inner",
+   "1772_B_7_DE12": "60% flagged, part=None",
+   "1772_IR_14_DE12": "100% flagged, part=inner",
+   "1772_IR_21_DE12": "100% flagged, part=inner",
+   "1772_IR_7_DE12": "100% flagged, part=inner",
+   "1772_Normal": "20% flagged, part=inner",
+   "1772_OR@6_14_DE12": "60% flagged, part=None",
+   "1772_OR@6_21_DE12": "100% flagged, part=outer",
+   "1772_OR@6_7_DE12": "100% flagged, part=outer",
+   "1797_B_14_DE12": "100% flagged, part=None",
+   "1797_B_21_DE12": "100% flagged, part=inner",
+   "1797_B_7_DE12": "100% flagged, part=outer",
+   "1797_IR_14_DE12": "100% flagged, part=inner",
+   "1797_IR_21_DE12": "100% flagged, part=inner",
+   "1797_IR_7_DE12": "100% flagged, part=inner",
+   "1797_Normal": "0% flagged, part=None",
+   "1797_OR@6_14_DE12": "100% flagged, part=inner",
+   "1797_OR@6_21_DE12": "100% flagged, part=outer",
+   "1797_OR@6_7_DE12": "100% flagged, part=outer"
+  }
+ }
+}

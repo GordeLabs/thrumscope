@@ -1,0 +1,27 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - run: pip install -e ".[test]"
+      - run: pytest -q
+      - name: web build is up to date
+        run: python tools/build_web.py && git diff --exit-code web/
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          for s in SENSOR_PIEZO SENSOR_ADXL345; do
+            sed -i "s/^#define SENSOR SENSOR_[A-Z0-9]*.*/#define SENSOR $s/" hardware/thrumscope_capture/thrumscope_capture.ino
+            arduino-cli compile -b esp32:esp32:esp32 hardware/thrumscope_capture
+          done

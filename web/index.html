@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thrumscope demo</title>
+<meta name="claude:search" content="Thrumscope is a vibration analysis demo: load a recording from a piezo disc or accelerometer on a fan, motor, pump or pipe and it diagnoses imbalance, misalignment, looseness and bearing wear, or estimates pipe flow. It looks like an industrial control panel with a large verdict readout beside a spectrum and envelope chart. Also called a machine condition monitor or vibration analyzer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#22272b);--ink:light-dark(#0b0d0e,#f2f4f5);--mute:light-dark(#4a5258,#a7b0b6);--line:light-dark(#b9c1c7,#3a4248);--red:#e8251a;--ok:light-dark(#0b0d0e,#f2f4f5);--card:light-dark(#ffffff,#1b1f22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:22px;margin-bottom:10px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--panel);padding-bottom:18px}
+header p{margin:8px 0 0;max-width:62ch;color:var(--mute)}
+.tabs{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:transparent;border-radius:6px;cursor:pointer;font-weight:600}
+button[aria-pressed=true],button.primary{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,label.file:focus-within{outline:3px solid var(--red);outline-offset:2px}
+input,select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--card)}
+input[type=number]{width:110px}
+.panel{background:var(--panel)}
+.grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:20px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.readout{background:var(--card);border:1.5px solid var(--ink);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.verdict{font-family:"Inter Tight",sans-serif;font-size:clamp(34px,4.6vw,52px);font-weight:700;line-height:1.02}
+.verdict.alarm{color:var(--red)}
+.conf{color:var(--mute)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600}
+.strip{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:14px 16px}
+.strip h3{font-size:15px;font-family:Inter,sans-serif;font-weight:600;margin-bottom:6px}
+.strips{display:flex;flex-direction:column;gap:12px}
+canvas{display:block;width:100%;height:180px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:9.5em 1fr 3.2em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:12px;background:var(--line);border-radius:2px;position:relative;overflow:hidden}
+.bar i b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar.top i b{background:var(--red)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{font-weight:500;border-color:var(--line);background:var(--card)}
+.chips button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:14px}
+.row label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+label.file{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:6px;font-weight:600;cursor:pointer;color:var(--ink);font-size:16px}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+.notes li{margin:4px 0}
+.small{font-size:13px;color:var(--mute)}
+.alarmtxt{color:var(--red);font-weight:600}
+.hidden{display:none!important}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px}
+.how div{border-top:3px solid var(--ink);padding-top:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px;margin-top:10px}
+.figs div{background:var(--card);border-radius:8px;padding:14px}
+.figs strong{display:block;font-family:"Inter Tight",sans-serif;font-size:34px;line-height:1.05}
+footer{color:var(--mute);font-size:14px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+@media(prefers-reduced-motion:no-preference){.bar i b{transition:width .3s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Thrumscope</h1>
+    <p>Stick one cheap sensor on a fan, motor, pump or pipe. Thrumscope listens to the vibration and tells you what the machine is doing.</p>
+    <div class="tabs" role="group" aria-label="What is the sensor on?">
+      <button id="tab-rot" aria-pressed="true">Fan, motor or pump</button>
+      <button id="tab-pipe" aria-pressed="false">Pipe flow</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band panel" id="rot-view" style="padding-top:8px">
+  <div class="wrap">
+    <div class="chips" id="rot-samples" aria-label="Example recordings"></div>
+    <p class="small" style="margin:6px 0 14px">Examples are simulated recordings from the Thrumscope dataset.</p>
+    <div class="grid">
+      <div class="readout" aria-live="polite">
+        <div class="small" id="src">No recording yet</div>
+        <div class="verdict" id="verdict">Pick an example</div>
+        <div class="conf" id="conf"></div>
+        <p id="advice" style="margin:0"></p>
+        <dl class="kv" id="facts"></dl>
+        <ul class="notes small" id="notes" style="margin:0;padding-left:18px"></ul>
+        <div id="base-out"></div>
+      </div>
+      <div class="strips">
+        <div class="strip"><h3>Spectrum, with running-speed harmonics marked</h3><canvas id="spec" aria-label="Vibration spectrum"></canvas></div>
+        <div class="strip"><h3>Envelope spectrum: repeating impacts (bearings) show up here</h3><canvas id="envc" aria-label="Envelope spectrum"></canvas></div>
+        <div class="strip"><h3>How sure is it?</h3><div class="bars" id="bars"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="rot-input">
+  <div class="wrap">
+    <h2>Use your own recording</h2>
+    <p class="note" style="margin-top:0">WAV from a piezo on a sound card or phone, or CSV from an accelerometer (time, value or time, x, y, z). 2 to 10 seconds is ideal.</p>
+    <div class="row">
+      <label class="file">Open WAV or CSV<input type="file" id="file" accept=".wav,.csv,.txt"></label>
+      <button id="mic">Record 4 s from microphone</button>
+      <label>Running speed (RPM)<input type="number" id="rpm" min="60" max="20000" placeholder="auto"></label>
+      <label>Sample rate for CSV (Hz)<input type="number" id="fs" min="200" placeholder="auto"></label>
+      <label>Units<select id="units"><option value="arb">Piezo / unknown gain</option><option value="g">Accelerometer in g</option></select></label>
+    </div>
+    <details style="margin-top:10px">
+      <summary>Bearing details (optional, names the damaged part)</summary>
+      <div class="row" style="margin-top:0">
+        <label>Balls<input type="number" id="nb" min="3" max="40" placeholder="9"></label>
+        <label>Ball diameter (mm)<input type="number" id="bd" step="0.01" placeholder="7.94"></label>
+        <label>Pitch diameter (mm)<input type="number" id="pd" step="0.01" placeholder="39.04"></label>
+        <label>Contact angle (deg)<input type="number" id="ang" step="0.1" placeholder="0"></label>
+      </div>
+      <p class="note">Values shown are for a 6205 deep-groove bearing.</p>
+    </details>
+    <div class="row">
+      <button id="learn">Remember this as normal</button>
+      <button id="forget">Forget normal</button>
+      <span class="small" id="base-status"></span>
+    </div>
+    <p class="note">A cheap piezo has an unknown gain, so the strongest test is against the same machine when it was fine. Add a few recordings of normal running, then later ones are compared against them. Saved only in this browser.</p>
+    <p class="note alarmtxt hidden" id="err" role="alert"></p>
+  </div>
+</section>
+
+<section class="band panel hidden" id="pipe-view" style="padding-top:8px">
+  <div class="wrap">
+    <div class="grid">
+      <div class="readout" aria-live="polite">
+        <div class="small" id="p-src">Step 1: load the no-flow recording</div>
+        <div class="verdict" id="p-verdict">Not calibrated</div>
+        <div class="conf" id="p-conf"></div>
+        <dl class="kv" id="p-facts"></dl>
+      </div>
+      <div class="strips">
+        <div class="strip">
+          <h3>1. Tap closed: record the background</h3>
+          <div class="chips" id="pipe-zero"></div>
+          <h3 style="margin-top:12px">2. Known flows (optional: one gives litres per minute, two also fit the curve)</h3>
+          <div class="chips" id="pipe-cal"></div>
+          <h3 style="margin-top:12px">3. Measure</h3>
+          <div class="chips" id="pipe-meas"></div>
+          <p class="small" style="margin:8px 0 0" id="pipe-note">Simulated pipe with a piezo sensor, 2-s clips. Longer recordings give steadier readings.</p>
+        </div>
+        <div class="strip"><h3>Vibration level against flow</h3><canvas id="pipec" aria-label="Flow calibration curve"></canvas></div>
+      </div>
+    </div>
+    <div class="row">
+      <label class="file">Load your own clip<input type="file" id="pfile" accept=".wav,.csv,.txt"></label>
+      <label>Use it as<select id="prole"><option value="zero">No-flow background</option><option value="cal">Known flow</option><option value="meas" selected>Measurement</option></select></label>
+      <label>Known flow (L/min)<input type="number" id="pq" min="0" step="0.1" placeholder="10"></label>
+      <button id="preset">Start over</button>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="how">
+      <div><h3 style="font-size:18px">Shaft faults</h3><p>It finds the running speed, then measures how far each multiple of it (1x, 2x, 3x, half orders) stands above the noise. Imbalance lifts 1x, misalignment lifts 2x, looseness brings a comb of harmonics.</p></div>
+      <div><h3 style="font-size:18px">Bearing wear</h3><p>A damaged race gets hit by every ball, making short rings at a rate that is not a whole multiple of speed. Thrumscope picks the most impulsive band, takes its envelope and looks for that rate.</p></div>
+      <div><h3 style="font-size:18px">Pipe flow</h3><p>Turbulent water shakes the pipe wall. The energy above 100 Hz grows with flow. One no-flow clip and one known flow are enough to turn it into litres per minute.</p></div>
+    </div>
+    <h2 style="margin-top:28px">Tested on real bearings it never saw</h2>
+    <p class="note" style="margin-top:0">Trained only on simulated data, then run on the Case Western Reserve University bearing recordings (12 kHz, 197 two-second segments).</p>
+    <div class="figs">
+      <div><strong>97%</strong>race faults caught</div>
+      <div><strong>94%</strong>healthy bearings left alone</div>
+      <div><strong>90%</strong>ball faults caught</div>
+      <div><strong>93%</strong>accuracy, piezo on a sound card (simulated test set)</div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="band"><div class="wrap">Thrumscope is an open toolkit: Python library, dataset, ESP32 capture sketch and this page. Not a substitute for a vibration specialist on safety-critical machines.</div></footer>
+
+<script src="thrumscope.js"></script>
+<script src="model.js"></script>
+<script src="samples.js"></script>
+<script>
+{
+const T = window.Thrumscope, B = window.THRUM_MODEL, S = window.THRUM_SAMPLES || [];
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const NAMES = { healthy: "Healthy", imbalance: "Imbalance", misalignment: "Misalignment", looseness: "Looseness", bearing: "Bearing wear" };
+let current = null, last = null;
+
+function decode(s) {
+  const bin = atob(s.data), n = bin.length / 2, x = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v & 0x8000) v -= 0x10000; x[i] = v * s.scale; }
+  return x;
+}
+function store(k, v) { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function err(msg) { $("err").textContent = msg || ""; $("err").classList.toggle("hidden", !msg); }
+const color = (el, prop) => getComputedStyle(el)[prop];
+
+function plot(cv, xs, ys, opts) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const ink = color(document.body, "color"), red = "#e8251a", mute = color($("src"), "color");
+  if (!xs || !xs.length) return;
+  const L = 34, R = 8, Tp = 8, Bm = 22, x0 = opts.x0 || 0, x1 = opts.x1;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < xs.length; i++) if (xs[i] >= x0 && xs[i] <= x1) { lo = Math.min(lo, ys[i]); hi = Math.max(hi, ys[i]); }
+  lo = Math.max(lo, hi - (opts.range || 70));
+  const X = (v) => L + (v - x0) / (x1 - x0) * (w - L - R), Y = (v) => Tp + (1 - (Math.max(v, lo) - lo) / (hi - lo || 1)) * (h - Tp - Bm);
+  g.font = "12px Inter, sans-serif"; g.fillStyle = mute; g.strokeStyle = mute; g.lineWidth = 1;
+  g.fillText(opts.xlabel, w - g.measureText(opts.xlabel).width - R, h - 4);
+  for (let t = 0; t < 4; t++) { const v = x0 + (x1 - x0) * t / 4; g.fillText(v >= 100 ? v.toFixed(0) : v.toFixed(1), X(v) - 8, h - 4); }
+  g.fillText("dB", 2, 14);
+  for (const m of opts.marks || []) {
+    if (m.f < x0 || m.f > x1) continue;
+    g.strokeStyle = m.red ? red : mute; g.setLineDash(m.red ? [] : [3, 3]); g.beginPath(); g.moveTo(X(m.f), Tp); g.lineTo(X(m.f), h - Bm); g.stroke();
+    g.fillStyle = m.red ? red : mute; g.fillText(m.t, X(m.f) + 3, Tp + 12);
+  }
+  g.setLineDash([]); g.strokeStyle = ink; g.lineWidth = 1.2; g.beginPath();
+  // one point per pixel column: the peak of the bins that fall in it
+  const df = xs[1] - xs[0], cols = Math.floor(w - L - R);
+  for (let c = 0; c <= cols; c++) {
+    const fa = x0 + (x1 - x0) * c / cols, fb = x0 + (x1 - x0) * (c + 1) / cols;
+    let ia = Math.max(0, Math.floor(fa / df)), ib = Math.min(xs.length - 1, Math.max(ia, Math.floor(fb / df)));
+    let m = -Infinity; for (let i = ia; i <= ib; i++) m = Math.max(m, ys[i]);
+    const px = L + c, py = Y(m);
+    c ? g.lineTo(px, py) : g.moveTo(px, py);
+  }
+  g.stroke();
+}
+
+function bearingOpts() {
+  const nb = +$("nb").value, bd = +$("bd").value, pd = +$("pd").value;
+  if (nb && bd && pd) return { n_balls: nb, ball_d: bd, pitch_d: pd, angle_deg: +$("ang").value || 0 };
+  if (current && current.sample && current.sample.bpfo_order) return { outer: current.sample.bpfo_order, inner: current.sample.bpfi_order };
+  return null;
+}
+
+function run() {
+  if (!current) return;
+  err("");
+  let r;
+  try {
+    const rpm = +$("rpm").value || (current.sample && current.sample.rpm) || null;
+    r = T.analyze(B, current.x, current.fs, { rpm, units: $("units").value, bearing: bearingOpts() });
+  } catch (e) { err(e.message); return; }
+  last = r;
+  const a = r.analysis, fr = a.fr;
+  $("src").textContent = current.name;
+  const v = $("verdict"); v.textContent = r.label; v.classList.toggle("alarm", r.condition !== "healthy");
+  $("conf").textContent = `${Math.round(r.confidence * 100)}% sure`;
+  $("advice").textContent = r.advice;
+  const facts = [["Running speed", `${r.speed_rpm.toFixed(0)} RPM (${r.speed_source})`], ["Sample rate", `${current.fs.toFixed(0)} Hz`]];
+  if (r.bearing_tone_order && r.bearing_wear >= 0.4) facts.push(["Impact rate", `${r.bearing_tone_hz.toFixed(1)} Hz = ${r.bearing_tone_order.toFixed(2)}x speed`]);
+  if (r.bearing_part) facts.push(["Matches", r.bearing_part + " race defect frequency"]);
+  if (r.velocity_rms_mm_s !== undefined) facts.push(["Velocity RMS", `${r.velocity_rms_mm_s.toFixed(2)} mm/s, ISO 10816 zone ${r.iso10816_class1.zone} (${r.iso10816_class1.meaning}, small machines)`]);
+  $("facts").innerHTML = facts.map(([k, t]) => `<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join("");
+  $("notes").innerHTML = r.notes.map((n) => `<li>${esc(n)}</li>`).join("");
+  const order = ["healthy", "imbalance", "misalignment", "looseness", "bearing"];
+  $("bars").innerHTML = order.map((c) => { const p = r.probabilities[c] || 0; return `<div class="bar${c === r.condition ? " top" : ""}"><span>${NAMES[c]}</span><i><b style="width:${(p * 100).toFixed(1)}%"></b></i><span>${Math.round(p * 100)}%</span></div>`; }).join("");
+  draw();
+  showBaseline();
+}
+
+function draw() {
+  if (!last) return;
+  const a = last.analysis, fr = a.fr, sp = a.spectrum;
+  const xs = Array.from({ length: sp.L.length }, (_, i) => i * sp.df);
+  const marks = [1, 2, 3, 4, 5].map((k) => ({ f: k * fr, t: k + "x" }));
+  plot($("spec"), xs, sp.L, { x0: 0, x1: Math.min(12 * fr, current.fs / 2), xlabel: "Hz", marks, range: 60 });
+  const es = a.env.envSpectrum, exs = Array.from({ length: es.L.length }, (_, i) => i * es.df);
+  const em = [{ f: fr, t: "1x" }];
+  if (last.bearing_tone_hz && last.bearing_wear >= 0.4) { em.push({ f: last.bearing_tone_hz, t: "impacts", red: true }); em.push({ f: 2 * last.bearing_tone_hz, t: "2x", red: true }); }
+  plot($("envc"), exs, es.L, { x0: 0, x1: 12 * fr, xlabel: "Hz", marks: em, range: 40 });
+}
+
+// ---- baseline (kept in this browser)
+function baseKey() { return "thrumscope-baseline"; }
+function showBaseline() {
+  const rows = load(baseKey()) || [];
+  $("base-status").textContent = rows.length ? `Normal learned from ${rows.length} recording${rows.length > 1 ? "s" : ""}` : "No normal recorded yet";
+  if (!rows.length || !last) { $("base-out").innerHTML = ""; return; }
+  const d = rows[0].length, mu = [], sd = [];
+  for (let j = 0; j < d; j++) { const c = rows.map((r) => r[j]), m = c.reduce((s, v) => s + v, 0) / c.length; mu.push(m); sd.push(Math.max(Math.sqrt(c.reduce((s, v) => s + (v - m) ** 2, 0) / c.length), j < T.ROT_FEATURES.length ? 1.5 : 1)); }
+  const v = [...T.ROT_FEATURES.map((k) => last.features[k]), levelDb(current.x)];
+  const z = v.map((t, i) => (t - mu[i]) / sd[i]);
+  const s = Math.sqrt(z.reduce((acc, t) => acc + Math.min(t * t, 100), 0) / z.length);
+  const names = [...T.ROT_FEATURES, "level_db"];
+  const top = z.map((t, i) => [Math.abs(t), i]).sort((p, q) => q[0] - p[0]).filter(([t]) => t > 3).slice(0, 3);
+  const state = s < 2 ? "Same as normal" : s < 4 ? "Changed from normal" : "Very different from normal";
+  $("base-out").innerHTML = `<div class="${s >= 2 ? "alarmtxt" : ""}"><strong>${state}</strong> (score ${s.toFixed(1)})</div>` +
+    (top.length ? `<div class="small">Biggest changes: ${top.map(([, i]) => esc(T.PLAIN[names[i]] || names[i]) + (z[i] > 0 ? " up" : " down")).join(", ")}</div>` : "");
+}
+function levelDb(x) { let m = 0; for (const v of x) m += v; m /= x.length; let s = 0; for (const v of x) s += (v - m) ** 2; return 20 * Math.log10(Math.sqrt(s / x.length) + 1e-12); }
+$("learn").onclick = () => { if (!last) return; const rows = load(baseKey()) || []; rows.push([...T.ROT_FEATURES.map((k) => last.features[k]), levelDb(current.x)]); store(baseKey(), rows); showBaseline(); };
+$("forget").onclick = () => { store(baseKey()); showBaseline(); };
+
+// ---- inputs
+function setSample(s, btn) {
+  document.querySelectorAll("#rot-samples button").forEach((b) => b.setAttribute("aria-pressed", b === btn));
+  current = { x: decode(s), fs: s.fs, name: `${s.title}: ${s.sensor.replace("_", " ")} at ${s.fs} Hz, simulated ${s.machine}`, sample: s };
+  $("rpm").value = ""; $("units").value = s.units === "g" ? "g" : "arb";
+  run();
+}
+const rot = S.filter((s) => s.kind === "rotating");
+$("rot-samples").innerHTML = rot.map((s, i) => `<button data-i="${i}" aria-pressed="false">${esc(s.title)}</button>`).join("");
+$("rot-samples").onclick = (e) => { const b = e.target.closest("button"); if (b) setSample(rot[+b.dataset.i], b); };
+
+async function readFile(f) {
+  if (/\.wav$/i.test(f.name)) return T.parseWav(await f.arrayBuffer());
+  return T.parseCsv(await f.text(), +$("fs").value || null);
+}
+$("file").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const { x, fs } = await readFile(f); current = { x, fs, name: f.name }; document.querySelectorAll("#rot-samples button").forEach((b) => b.setAttribute("aria-pressed", false)); run(); }
+  catch (ex) { err(ex.message); }
+  e.target.value = "";
+};
+["rpm", "units", "nb", "bd", "pd", "ang"].forEach((id) => $(id).addEventListener("change", run));
+
+$("mic").onclick = async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { err("This browser or page cannot use the microphone. Record a WAV and open it instead."); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (ex) { err("The microphone is blocked here. Open the demo from the toolkit's own page, or record a WAV and open it."); return; }
+  const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
+  const n = Math.floor(ctx.sampleRate * 4);
+  $("mic").textContent = "Recording..."; $("mic").disabled = true;
+  proc.onaudioprocess = (ev) => {
+    chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+    if (chunks.length * 4096 >= n) {
+      proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop());
+      const x = new Float64Array(chunks.length * 4096); chunks.forEach((c, i) => x.set(c, i * 4096));
+      current = { x: x.subarray(0, n), fs: ctx.sampleRate, name: `Microphone, ${ctx.sampleRate} Hz` };
+      ctx.close(); $("mic").textContent = "Record 4 s from microphone"; $("mic").disabled = false; run();
+    }
+  };
+  src.connect(proc); proc.connect(ctx.destination);
+};
+
+// ---- tabs
+function tab(pipe) {
+  $("tab-rot").setAttribute("aria-pressed", !pipe); $("tab-pipe").setAttribute("aria-pressed", pipe);
+  $("rot-view").classList.toggle("hidden", pipe); $("rot-input").classList.toggle("hidden", pipe); $("pipe-view").classList.toggle("hidden", !pipe);
+  if (pipe) drawPipe(); else draw();
+}
+$("tab-rot").onclick = () => tab(false); $("tab-pipe").onclick = () => tab(true);
+
+// ---- pipe flow
+const pipe = S.filter((s) => s.kind === "pipe");
+let fm = new T.FlowMeter(), measured = [];
+function chips(id, list, role) {
+  $(id).innerHTML = list.map((s) => `<button data-id="${esc(s.id)}" aria-pressed="false">${esc(s.title.replace(" (calibration)", ""))}</button>`).join("");
+  $(id).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const s = pipe.find((p) => p.id === b.dataset.id); b.setAttribute("aria-pressed", true); usePipe(role, decode(s), s.fs, s.flow, s.title); };
+}
+chips("pipe-zero", pipe.filter((s) => s.calib && s.flow === 0), "zero");
+chips("pipe-cal", pipe.filter((s) => s.calib && s.flow > 0), "cal");
+chips("pipe-meas", pipe.filter((s) => !s.calib), "meas");
+function usePipe(role, x, fs, q, name) {
+  try {
+    if (role === "zero") { fm.setZero(x, fs); $("p-src").textContent = "Background recorded. Now a known flow, or measure straight away."; $("p-verdict").textContent = "Ready"; $("p-conf").textContent = "Flow detection works now; add a known flow for L/min."; }
+    else if (role === "cal") { if (fm.e0 === null) throw new Error("Load the no-flow recording first."); if (!(q > 0)) throw new Error("Enter the known flow."); fm.addPoint(q, x, fs); $("p-src").textContent = `Calibrated at ${q} L/min`; }
+    else {
+      if (fm.e0 === null) throw new Error("Load the no-flow recording first.");
+      const r = fm.estimate(x, fs);
+      $("p-src").textContent = name;
+      $("p-verdict").textContent = r.flowing ? (r.flow !== undefined ? `${r.flow.toFixed(1)} L/min` : "Flowing") : "No flow";
+      $("p-verdict").classList.toggle("alarm", r.flowing);
+      $("p-conf").textContent = r.flowing ? `${r.above_zero_db.toFixed(1)} dB above the background` : `Within ${Math.max(r.above_zero_db, 0).toFixed(1)} dB of the background`;
+      const f = [["Vibration level", r.level.toExponential(2)]];
+      if (q !== undefined && q !== null) f.push(["True flow (simulated)", `${q} L/min`]);
+      if (r.exponent) f.push(["Fitted law", `energy grows as flow^${r.exponent.toFixed(2)}`]);
+      $("p-facts").innerHTML = f.map(([k, t]) => `<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join("");
+      measured.push([q, r.level, r.flow]);
+    }
+    drawPipe();
+  } catch (ex) { $("p-src").textContent = ex.message; }
+}
+function drawPipe() {
+  const cv = $("pipec"), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const ink = color(document.body, "color"), mute = color($("src"), "color"), red = "#e8251a";
+  g.font = "12px Inter, sans-serif"; g.fillStyle = mute;
+  if (fm.e0 === null) { g.fillText("Load the no-flow recording to start", 10, 20); return; }
+  const qmax = Math.max(...pipe.map((s) => s.flow)) * 1.1, L = 44, R = 10, Tp = 10, Bm = 24;
+  const pts = measured.filter((m) => m[0] !== undefined && m[0] !== null);
+  const all = [fm.e0, ...fm.points.map((p) => p[1]), ...pts.map((p) => p[1])].map((e) => 10 * Math.log10(e / fm.e0));
+  const top = Math.max(10, ...all) + 2;
+  const X = (q) => L + q / qmax * (w - L - R), Y = (db) => Tp + (1 - db / top) * (h - Tp - Bm);
+  g.fillText("L/min", w - 40, h - 4); g.fillText("dB", 4, 14);
+  for (let t = 0; t <= 4; t++) { const q = Math.round(qmax * t / 4); g.fillText(q, X(q) - 4, h - 8); }
+  if (fm.c) {
+    g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath();
+    for (let q = 0; q <= qmax; q += 0.2) { const db = 10 * Math.log10((fm.e0 + fm.c * q ** fm.p) / fm.e0); q ? g.lineTo(X(q), Y(db)) : g.moveTo(X(q), Y(db)); }
+    g.stroke();
+  }
+  g.fillStyle = mute; for (const [q, e] of pts) { g.beginPath(); g.arc(X(q), Y(10 * Math.log10(e / fm.e0)), 4, 0, 7); g.fill(); }
+  g.fillStyle = red; for (const [q, e] of fm.points) { g.beginPath(); g.arc(X(q), Y(10 * Math.log10(e / fm.e0)), 6, 0, 7); g.fill(); }
+}
+$("preset").onclick = () => { fm = new T.FlowMeter(); measured = []; document.querySelectorAll("#pipe-view .chips button").forEach((b) => b.setAttribute("aria-pressed", false)); $("p-verdict").textContent = "Not calibrated"; $("p-verdict").classList.remove("alarm"); $("p-conf").textContent = ""; $("p-facts").innerHTML = ""; $("p-src").textContent = "Step 1: load the no-flow recording"; drawPipe(); };
+$("pfile").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const { x, fs } = await readFile(f); usePipe($("prole").value, x, fs, +$("pq").value || undefined, f.name); } catch (ex) { $("p-src").textContent = ex.message; }
+  e.target.value = "";
+};
+
+const ro = new ResizeObserver(() => { draw(); drawPipe(); });
+ro.observe($("spec")); ro.observe($("pipec"));
+// open mid-use: the bearing example
+const startIdx = Math.max(0, rot.findIndex((s) => s.truth === "bearing_outer"));
+if (rot.length) setSample(rot[startIdx], $("rot-samples").children[startIdx]);
+}
+</script>
+</body>
+</html>
