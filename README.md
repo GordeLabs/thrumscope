@@ -28,7 +28,7 @@ The biggest lesson is about sensors: **a cheap piezo on a sound card beats a slo
 
 ## Try it
 
-**Web demo:** open `web/dist/index.html` (one self-contained file), or serve `web/`. Pick an example, or open your own WAV or CSV. On a page served over https you can also record from a microphone input, which is how a piezo on a sound card or phone headset jack gets in.
+**Web demo:** [gordelabs.github.io/thrumscope](https://gordelabs.github.io/thrumscope/), or open `web/dist/index.html` (one self-contained file), or serve `web/`. Pick an example, or open your own WAV or CSV. On a page served over https you can also record from a microphone input, which is how a piezo on a sound card or phone headset jack gets in.
 
 **Python** (only needs numpy):
 
